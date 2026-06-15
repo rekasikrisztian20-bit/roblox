@@ -1,0 +1,131 @@
+.<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Stílusú 3D Játék</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; }
+        #ui {
+            position: absolute; top: 10px; left: 10px; color: white;
+            background: rgba(0,0,0,0.5); padding: 10px; border-radius: 5px;
+            pointer-events: none;
+        }
+    </style>
+    <script src="https://cloudflare.com"></script>
+</head>
+<body>
+
+    <div id="ui">
+        <h3>Roblox Klón</h3>
+        <p>Irányítás: <b>W, A, S, D</b></p>
+        <p>Ugrás: <b>Space</b></p>
+    </div>
+
+    <script>
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(20, 40, 20);
+        scene.add(dirLight);
+
+        const floorGeo = new THREE.BoxGeometry(40, 2, 40);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x4CAF50 });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.position.y = -1;
+        scene.add(floor);
+
+        const waterGeo = new THREE.PlaneGeometry(300, 300);
+        const waterMat = new THREE.MeshStandardMaterial({ color: 0x00a2ff, transparent: true, opacity: 0.6 });
+        const water = new THREE.Mesh(waterGeo, waterMat);
+        water.rotation.x = -Math.PI / 2;
+        water.position.y = -1.5;
+        scene.add(water);
+
+        const playerGeo = new THREE.BoxGeometry(1.5, 2, 1.5);
+        const playerMat = new THREE.MeshStandardMaterial({ color: 0xCCCCCC });
+        const player = new THREE.Mesh(playerGeo, playerMat);
+        player.position.set(0, 1, 0);
+        scene.add(player);
+
+        const keys = { w: false, a: false, s: false, d: false, space: false };
+        const moveSpeed = 0.15;
+        
+        let velocityY = 0;
+        const gravity = -0.012;
+        const jumpForce = 0.35;
+        let isGrounded = true;
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyW') keys.w = true;
+            if (e.code === 'KeyA') keys.a = true;
+            if (e.code === 'KeyS') keys.s = true;
+            if (e.code === 'KeyD') keys.d = true;
+            if (e.code === 'Space') keys.space = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyW') keys.w = false;
+            if (e.code === 'KeyA') keys.a = false;
+            if (e.code === 'KeyS') keys.s = false;
+            if (e.code === 'KeyD') keys.d = false;
+            if (e.code === 'Space') keys.space = false;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (keys.w) player.position.z -= moveSpeed;
+            if (keys.s) player.position.z += moveSpeed;
+            if (keys.a) player.position.x -= moveSpeed;
+            if (keys.d) player.position.x += moveSpeed;
+
+            velocityY += gravity;
+            player.position.y += velocityY;
+
+            const inIslandX = player.position.x > -20 && player.position.x < 20;
+            const inIslandZ = player.position.z > -20 && player.position.z < 20;
+
+            if (inIslandX && inIslandZ) {
+                if (player.position.y <= 1) {
+                    player.position.y = 1;
+                    velocityY = 0;
+                    isGrounded = true;
+                }
+            } else {
+                isGrounded = false;
+                if (player.position.y <= -0.5) {
+                    player.position.y = -0.5;
+                    velocityY = 0;
+                }
+            }
+
+            if (keys.space && isGrounded) {
+                velocityY = jumpForce;
+                isGrounded = false;
+            }
+
+            camera.position.set(player.position.x, player.position.y + 8, player.position.z + 15);
+            camera.lookAt(player.position);
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
